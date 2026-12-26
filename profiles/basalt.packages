@@ -1,0 +1,17 @@
+basalt-base-settings
+openssh-server
+docker.io
+git
+curl
+vim
+htop
+sudo
+bash-completion
+ca-certificates
+iproute2
+iputils-ping
+net-tools
+dnsutils
+less
+ufw
+fastfetch

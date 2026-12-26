@@ -1,0 +1,22 @@
+d-i debian-installer/locale string en_US.UTF-8
+d-i keyboard-configuration/xkb-keymap select us
+d-i netcfg/get_hostname string basalt
+d-i netcfg/get_domain string local
+d-i netcfg/choose_interface select auto
+d-i mirror/country string manual
+d-i mirror/http/hostname string deb.debian.org
+d-i mirror/http/directory string /debian
+d-i mirror/http/proxy string
+d-i apt-setup/use_mirror boolean false
+d-i apt-setup/cdrom/set-first boolean false
+d-i apt-setup/cdrom/set-next boolean false
+d-i apt-setup/cdrom/set-failed boolean false
+tasksel tasksel/first multiselect
+d-i pkgsel/upgrade select none
+popularity-contest popularity-contest/participate boolean false
+d-i passwd/root-login boolean false
+d-i clock-setup/utc boolean true
+d-i time/zone string Asia/Karachi
+d-i grub-installer/only_debian boolean true
+d-i grub-installer/with_other_os boolean true
+d-i finish-install/reboot_in_progress note

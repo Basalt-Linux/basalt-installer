@@ -1,0 +1,6 @@
+#!/bin/sh
+set -e
+echo basalt > /etc/hostname
+systemctl enable ssh || true
+systemctl enable docker || true
+exit 0
