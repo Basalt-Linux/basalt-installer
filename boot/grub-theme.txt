@@ -1,5 +1,6 @@
 Basalt Server boot menu
-Background: cream #FAF0E0 to #F5E3CC, matching the boot splash
-Accent: orange #FF5A00
-Banner: banner.png, 800x75, shown at the top of the graphical installer
+Background: plain black, no artwork, white menu text
+Entries: Graphical install, Install, Advanced options,
+Accessible dark contrast installer menu, Install with speech synthesis
 Default entry: Graphical install
+Installer banner and theme colours live in basalt-rootskel-gtk
