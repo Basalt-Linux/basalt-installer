@@ -32,6 +32,7 @@ chmod +x simple-cdd/profiles/basalt.postinst simple-cdd/disc-end-hook
 # Our own packages are built locally below.
 grep -v '^basalt-' simple-cdd/profiles/basalt.packages > /tmp/pkg-check.txt
 apt-get update
+# shellcheck disable=SC2046
 apt-get install --simulate -y $(cat /tmp/pkg-check.txt) > /tmp/pkg-simulate.log 2>&1 \
     || { cat /tmp/pkg-simulate.log; exit 1; }
 echo "Package list verified in trixie"
@@ -51,7 +52,7 @@ build-simple-cdd --force-root --verbose --debug \
     --profiles basalt \
     --auto-profiles basalt
 
-ISO=$(ls images/*.iso | head -n 1)
+ISO=$(find images -maxdepth 1 -name "*.iso" | head -n 1)
 echo "Built: $ISO"
 cp "$ISO" output/basalt-linux-1.0-server-amd64.iso
 ISO=output/basalt-linux-1.0-server-amd64.iso
@@ -108,16 +109,18 @@ replace_banner() {
     mkdir -p work/initrd-tree
     (cd work/initrd-tree && gzip -dc "../../$initrd" | cpio -idm --quiet 2>/dev/null) || return 0
     found=0
-    for logo in $(find work/initrd-tree -name 'logo*.png' -o -name 'banner*.png'); do
-        cp "$BANNER" "$logo"
+    find work/initrd-tree \( -name 'logo*.png' -o -name 'banner*.png' \) \
+        -exec cp "$BANNER" {} \;
+    if find work/initrd-tree \( -name 'logo*.png' -o -name 'banner*.png' \) \
+        | grep -q .; then
         found=1
-    done
+    fi
     patched=0
-    for theme in $(find work/initrd-tree -path '*themes*gtkrc'); do
-        cp "$GTKRC" "$theme"
+    find work/initrd-tree -path '*themes*gtkrc' -exec cp "$GTKRC" {} \;
+    if find work/initrd-tree -path '*themes*gtkrc' | grep -q .; then
         patched=1
-        echo "Installer theme applied: $theme"
-    done
+        echo "Installer theme applied"
+    fi
     if [ "$patched" = "0" ] && [ "$require_theme" = "1" ]; then
         echo "ERROR: no installer gtkrc theme found"
         exit 1

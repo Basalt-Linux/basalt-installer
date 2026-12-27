@@ -15,5 +15,6 @@ if [ -d "$disc/isolinux" ]; then
 fi
 if [ -f "$disc/md5sum.txt" ]; then
     (cd "$disc" && find . -type f ! -name md5sum.txt -print0 \
-        | sort -z | xargs -0 md5sum > md5sum.txt)
+        | sort -z | xargs -0 md5sum > md5sum.txt.new \
+        && mv md5sum.txt.new md5sum.txt)
 fi
