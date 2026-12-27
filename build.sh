@@ -64,7 +64,7 @@ ISO=output/basalt-linux-1.0-server-amd64.iso
 mkdir -p work/rootskel
 dpkg-deb -x simple-cdd/local_packages/rootskel-gtk_*.udeb work/rootskel
 BANNER=$(find work/rootskel -name 'logo_installer.png' | head -n 1)
-GTKRC=$(find work/rootskel -path '*themes*gtkrc' | head -n 1)
+GTKRC=$(find work/rootskel -path '*themes/Clearlooks/gtk-2.0/gtkrc' | head -n 1)
 echo "Banner: $BANNER"
 echo "Theme: $GTKRC"
 
@@ -83,6 +83,14 @@ p = "work/grub.cfg"
 if os.path.exists(p):
     s = open(p, errors="ignore").read()
     s = s.replace("Debian GNU/Linux", "Basalt Server")
+    # Plain black boot menu design, entries unchanged.
+    s = re.sub(r"^background_image .*\n", "", s, flags=re.M)
+    if "set theme=" not in s:
+        if "terminal_output gfxterm" in s:
+            s = s.replace("terminal_output gfxterm",
+                          "terminal_output gfxterm\nset theme=/boot/grub/themes/basalt/theme.txt", 1)
+        else:
+            s = "set theme=/boot/grub/themes/basalt/theme.txt\n" + s
     entries = re.findall(r"menuentry\s+'([^']+)'", s)
     for i, name in enumerate(entries):
         if "graphical" in name.lower():
@@ -109,15 +117,18 @@ replace_banner() {
     mkdir -p work/initrd-tree
     (cd work/initrd-tree && gzip -dc "../../$initrd" | cpio -idm --quiet 2>/dev/null) || return 0
     found=0
-    find work/initrd-tree \( -name 'logo*.png' -o -name 'banner*.png' \) \
+    # Only the normal banner. The dark banner stays untouched.
+    find work/initrd-tree \( -name 'logo_installer.png' -o -name 'logo_debian.png' \) \
         -exec cp "$BANNER" {} \;
-    if find work/initrd-tree \( -name 'logo*.png' -o -name 'banner*.png' \) \
+    if find work/initrd-tree \( -name 'logo_installer.png' -o -name 'logo_debian.png' \) \
         | grep -q .; then
         found=1
     fi
     patched=0
-    find work/initrd-tree -path '*themes*gtkrc' -exec cp "$GTKRC" {} \;
-    if find work/initrd-tree -path '*themes*gtkrc' | grep -q .; then
+    # Only the normal theme. The dark theme stays untouched.
+    find work/initrd-tree -path '*themes/Clearlooks/gtk-2.0/gtkrc' \
+        -exec cp "$GTKRC" {} \;
+    if find work/initrd-tree -path '*themes/Clearlooks/gtk-2.0/gtkrc' | grep -q .; then
         patched=1
         echo "Installer theme applied"
     fi
