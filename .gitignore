@@ -1,2 +1,9 @@
-*.deb
+images/
+output/
+work/
 *.iso
+*.deb
+*.udeb
+simple-cdd/local_packages/*.deb
+simple-cdd/local_packages/*.udeb
+simple-cdd/profiles/basalt.packages

@@ -1,0 +1,9 @@
+# Offline install from this image: do not use a network mirror
+# during installation, do not upgrade packages during
+# installation, and do not leave the installation media as an
+# APT source in the installed system. The post-install script
+# writes the normal Debian sources instead.
+d-i apt-setup/use_mirror boolean false
+d-i apt-setup/disable-cdrom-entries boolean true
+d-i apt-setup/cdrom/set-first boolean false
+d-i pkgsel/upgrade select none

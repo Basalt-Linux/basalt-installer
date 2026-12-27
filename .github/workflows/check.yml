@@ -1,0 +1,57 @@
+name: Check
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint shell scripts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck yamllint
+          shellcheck build.sh build-in-container.sh simple-cdd/disc-end-hook simple-cdd/profiles/basalt.postinst
+          yamllint .github/workflows/check.yml
+      - name: Check tree
+        run: |
+          count=$(find . -type f -not -path './.git/*' | wc -l)
+          echo "files: $count"
+          test "$count" -eq 26
+
+  build:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: basalt-installer
+      - uses: actions/checkout@v4
+        with:
+          repository: Basalt-Linux/basalt-base-settings
+          path: basalt-base-settings
+      - uses: actions/checkout@v4
+        with:
+          repository: Basalt-Linux/basalt-plymouth-theme
+          path: basalt-plymouth-theme
+      - uses: actions/checkout@v4
+        with:
+          repository: Basalt-Linux/basalt-rootskel-gtk
+          path: basalt-rootskel-gtk
+      - name: Build ISO
+        working-directory: basalt-installer
+        run: sh build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: basalt-linux-1.0-server-amd64
+          path: |
+            basalt-installer/output/basalt-linux-1.0-server-amd64.iso
+            basalt-installer/output/basalt-linux-1.0-server-amd64.iso.sha256

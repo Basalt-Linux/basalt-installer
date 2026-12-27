@@ -1,0 +1,161 @@
+#!/bin/sh
+# Build the Basalt Server 1.0 installation image.
+# Sibling checkouts required next to this repository:
+#   basalt-base-settings, basalt-plymouth-theme, basalt-rootskel-gtk
+set -eu
+cd "$(dirname "$0")"
+export DEBIAN_FRONTEND=noninteractive
+
+if ! command -v build-simple-cdd >/dev/null 2>&1; then
+    apt-get update
+    apt-get install -y --no-install-recommends \
+        debian-cd xorriso cpio gzip dpkg-dev debhelper build-essential \
+        distro-info ca-certificates file python3 curl mtools dosfstools \
+        isolinux syslinux-common grub-efi-amd64-bin grub-pc-bin \
+        librsvg2-bin
+    # The trixie simple-cdd (0.6.9) requests the removed i386
+    # installer for amd64 builds and fails. Install the fixed
+    # 0.6.10 packages from the Debian pool instead.
+    curl -fLO https://deb.debian.org/debian/pool/main/s/simple-cdd/simple-cdd_0.6.10_all.deb
+    curl -fLO https://deb.debian.org/debian/pool/main/s/simple-cdd/python3-simple-cdd_0.6.10_all.deb
+    apt-get install -y --no-install-recommends \
+        ./simple-cdd_0.6.10_all.deb ./python3-simple-cdd_0.6.10_all.deb
+    rm -f simple-cdd_0.6.10_all.deb python3-simple-cdd_0.6.10_all.deb
+fi
+build-simple-cdd --version || true
+
+# Server package pool becomes the basalt profile package list.
+cp basalt-config/installer-default/packages simple-cdd/profiles/basalt.packages
+chmod +x simple-cdd/profiles/basalt.postinst simple-cdd/disc-end-hook
+
+# Verify every package name exists in trixie before the long build.
+# Our own packages are built locally below.
+grep -v '^basalt-' simple-cdd/profiles/basalt.packages > /tmp/pkg-check.txt
+apt-get update
+apt-get install --simulate -y $(cat /tmp/pkg-check.txt) > /tmp/pkg-simulate.log 2>&1 \
+    || { cat /tmp/pkg-simulate.log; exit 1; }
+echo "Package list verified in trixie"
+
+# Build our own packages into the local package pool.
+mkdir -p simple-cdd/local_packages output
+for repo in basalt-base-settings basalt-plymouth-theme; do
+    (cd "../$repo" && dpkg-buildpackage -us -uc -b)
+    cp ../${repo}_*.deb simple-cdd/local_packages/
+done
+(cd ../basalt-rootskel-gtk && dpkg-buildpackage -us -uc -b)
+cp ../rootskel-gtk_*.udeb simple-cdd/local_packages/
+
+build-simple-cdd --force-root --verbose --debug \
+    --conf simple-cdd/simple-cdd.conf \
+    --dist trixie \
+    --profiles basalt \
+    --auto-profiles basalt
+
+ISO=$(ls images/*.iso | head -n 1)
+echo "Built: $ISO"
+cp "$ISO" output/basalt-linux-1.0-server-amd64.iso
+ISO=output/basalt-linux-1.0-server-amd64.iso
+
+# Apply the installer banner and colours from our rootskel-gtk
+# package, and name the system in the boot menus. Boot menu
+# entries stay exactly as upstream ships them; the graphical
+# entry is the default.
+mkdir -p work/rootskel
+dpkg-deb -x simple-cdd/local_packages/rootskel-gtk_*.udeb work/rootskel
+BANNER=$(find work/rootskel -name 'logo_installer.png' | head -n 1)
+GTKRC=$(find work/rootskel -path '*themes*gtkrc' | head -n 1)
+echo "Banner: $BANNER"
+echo "Theme: $GTKRC"
+
+extract() {
+    xorriso -osirrox on -indev "$ISO" -extract "$1" "$2" 2>/dev/null || true
+}
+extract /boot/grub/grub.cfg work/grub.cfg
+extract /isolinux/txt.cfg work/txt.cfg
+extract /isolinux/menu.cfg work/menu.cfg
+extract /install.amd/gtk/initrd.gz work/gtk-initrd.gz
+extract /install.amd/initrd.gz work/initrd.gz
+
+python3 - <<'PYEOF'
+import os, re
+p = "work/grub.cfg"
+if os.path.exists(p):
+    s = open(p, errors="ignore").read()
+    s = s.replace("Debian GNU/Linux", "Basalt Server")
+    entries = re.findall(r"menuentry\s+'([^']+)'", s)
+    for i, name in enumerate(entries):
+        if "graphical" in name.lower():
+            s = re.sub(r"set default=\"?\d+\"?", 'set default="%d"' % i, s, count=1)
+            if "set default" not in s:
+                s = 'set default="%d"\n' % i + s
+            break
+    open(p, "w").write(s)
+for p in ("work/txt.cfg", "work/menu.cfg"):
+    if os.path.exists(p):
+        s = open(p, errors="ignore").read()
+        s = s.replace("Debian GNU/Linux", "Basalt Server")
+        s = s.replace("Debian", "Basalt")
+        if "label installgui" in s:
+            s = re.sub(r"default\s+\S+", "default installgui", s, count=1)
+        open(p, "w").write(s)
+PYEOF
+
+replace_banner() {
+    initrd="$1"
+    require_theme="${2:-0}"
+    [ -f "$initrd" ] || return 0
+    rm -rf work/initrd-tree
+    mkdir -p work/initrd-tree
+    (cd work/initrd-tree && gzip -dc "../../$initrd" | cpio -idm --quiet 2>/dev/null) || return 0
+    found=0
+    for logo in $(find work/initrd-tree -name 'logo*.png' -o -name 'banner*.png'); do
+        cp "$BANNER" "$logo"
+        found=1
+    done
+    patched=0
+    for theme in $(find work/initrd-tree -path '*themes*gtkrc'); do
+        cp "$GTKRC" "$theme"
+        patched=1
+        echo "Installer theme applied: $theme"
+    done
+    if [ "$patched" = "0" ] && [ "$require_theme" = "1" ]; then
+        echo "ERROR: no installer gtkrc theme found"
+        exit 1
+    fi
+    if [ "$found" = "1" ]; then
+        (cd work/initrd-tree && find . | cpio -o -H newc --quiet | gzip -9 > "../../$initrd.new")
+        mv "$initrd.new" "$initrd"
+        echo "Banner applied to $initrd"
+    else
+        echo "No installer logo found in $initrd"
+    fi
+}
+replace_banner work/gtk-initrd.gz 1
+replace_banner work/initrd.gz
+
+MAPS=""
+[ -f work/grub.cfg ] && MAPS="$MAPS -map work/grub.cfg /boot/grub/grub.cfg"
+[ -f work/txt.cfg ] && MAPS="$MAPS -map work/txt.cfg /isolinux/txt.cfg"
+[ -f work/menu.cfg ] && MAPS="$MAPS -map work/menu.cfg /isolinux/menu.cfg"
+[ -f work/gtk-initrd.gz ] && MAPS="$MAPS -map work/gtk-initrd.gz /install.amd/gtk/initrd.gz"
+[ -f work/initrd.gz ] && MAPS="$MAPS -map work/initrd.gz /install.amd/initrd.gz"
+if [ -n "$MAPS" ]; then
+    # shellcheck disable=SC2086
+    xorriso -indev "$ISO" -outdev output/basalt-final.iso \
+        -boot_image any replay $MAPS -commit
+    mv output/basalt-final.iso "$ISO"
+fi
+
+# Verify the base system package is really inside the ISO pool.
+ZSTD_FOUND=$(xorriso -indev "$ISO" -find /pool -type f -name "zstd_*.deb" 2>/dev/null | grep "zstd_" || true)
+if [ -z "$ZSTD_FOUND" ]; then
+    echo "ERROR: zstd package missing from ISO pool"
+    exit 1
+fi
+echo "Verified: zstd package present in ISO pool"
+echo "$ZSTD_FOUND"
+
+cd output
+sha256sum basalt-linux-1.0-server-amd64.iso > basalt-linux-1.0-server-amd64.iso.sha256
+ls -lh
+cat basalt-linux-1.0-server-amd64.iso.sha256

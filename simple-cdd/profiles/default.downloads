@@ -1,0 +1,3 @@
+# Packages that must be in the image pool for the base system
+# install, even though no profile installs them directly.
+zstd

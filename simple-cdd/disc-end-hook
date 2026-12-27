@@ -1,0 +1,19 @@
+#!/bin/sh
+# Runs after the disc tree is assembled, before the image is written.
+# $1 is the disc directory. Copies the plain black boot menu theme
+# and splash into place and refreshes the checksum file.
+set -eu
+disc="$1"
+src="$(dirname "$0")/../basalt-config/common/bootloaders/grub-pc"
+if [ -d "$disc/boot/grub" ]; then
+    mkdir -p "$disc/boot/grub/themes/basalt"
+    cp "$src/grub-theme.in" "$disc/boot/grub/themes/basalt/theme.txt"
+    cp "$src"/theme/select_*.png "$disc/boot/grub/themes/basalt/"
+fi
+if [ -d "$disc/isolinux" ]; then
+    cp "$src/splash.png" "$disc/isolinux/splash.png"
+fi
+if [ -f "$disc/md5sum.txt" ]; then
+    (cd "$disc" && find . -type f ! -name md5sum.txt -print0 \
+        | sort -z | xargs -0 md5sum > md5sum.txt)
+fi
