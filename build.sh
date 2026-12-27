@@ -55,11 +55,15 @@ cp ../rootskel-gtk_*.udeb simple-cdd/local_packages/
 
 # Profiles come from simple-cdd.conf (default, basalt, offline).
 # Do not override them here, or the offline profile never applies.
-build-simple-cdd --force-root --verbose --debug \
-    --conf simple-cdd/simple-cdd.conf \
-    --dist trixie
+# build-simple-cdd must run from the parent directory of the
+# profiles directory, otherwise the profile files are silently
+# ignored and their packages never reach the image pool.
+(cd simple-cdd && build-simple-cdd --force-root --verbose --debug \
+    --require-optional-packages \
+    --conf simple-cdd.conf \
+    --dist trixie)
 
-ISO=$(find images -maxdepth 1 -name "*.iso" | head -n 1)
+ISO=$(find simple-cdd/images -maxdepth 1 -name "*.iso" | head -n 1)
 echo "Built: $ISO"
 cp "$ISO" output/basalt-linux-1.0-server-amd64.iso
 ISO=output/basalt-linux-1.0-server-amd64.iso
@@ -167,14 +171,19 @@ if [ -n "$MAPS" ]; then
     mv output/basalt-final.iso "$ISO"
 fi
 
-# Verify the base system package is really inside the ISO pool.
-ZSTD_FOUND=$(xorriso -indev "$ISO" -find /pool -type f -name "zstd_*.deb" 2>/dev/null | grep "zstd_" || true)
-if [ -z "$ZSTD_FOUND" ]; then
-    echo "ERROR: zstd package missing from ISO pool"
-    exit 1
-fi
-echo "Verified: zstd package present in ISO pool"
-echo "$ZSTD_FOUND"
+# Verify the packages the installer needs at install time are
+# really inside the ISO pool, not just in the package list.
+for pkg in zstd grub-pc grub-efi debootstrap usr-is-merged busybox \
+    lvm2 mdadm cryptsetup cryptsetup-initramfs openssh-server \
+    docker.io eatmydata; do
+    found=$(xorriso -indev "$ISO" -find /pool -type f \
+        -name "${pkg}_*.deb" 2>/dev/null | grep "${pkg}_" || true)
+    if [ -z "$found" ]; then
+        echo "ERROR: $pkg package missing from ISO pool"
+        exit 1
+    fi
+    echo "Verified: $pkg present in ISO pool"
+done
 
 cd output
 sha256sum basalt-linux-1.0-server-amd64.iso > basalt-linux-1.0-server-amd64.iso.sha256
