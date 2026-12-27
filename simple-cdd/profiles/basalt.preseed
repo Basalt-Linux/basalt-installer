@@ -1,6 +1,6 @@
 # Basalt Server 1.0 installer profile.
-# Only package question answers. Every installer question about
-# language, network, users and partitioning is left to the user,
+# Only the answers below. Every installer question about
+# language, network, users and partitioning is still asked,
 # exactly as upstream asks it.
 
 # Do not purge Docker data if the package is reconfigured.
@@ -18,3 +18,9 @@ popularity-contest popularity-contest/participate boolean false
 # No separate root password screen. Only the first user is
 # created, with sudo, exactly like a normal desktop install.
 d-i passwd/root-login boolean false
+
+# Computer name screen shows our name in advance, exactly
+# like upstream shows its own. The screen still appears and
+# the user can change it; seen false is what keeps it shown.
+d-i netcfg/get_hostname string basalt
+d-i netcfg/get_hostname seen false
