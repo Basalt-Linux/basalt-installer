@@ -9,3 +9,12 @@ docker.io docker.io/purge-data boolean false
 # No software selection screen: the server package list above is
 # the whole selection, so tasksel is preseeded empty.
 tasksel tasksel/first multiselect
+
+# No package usage survey question. The package stays in the
+# pool as upstream ships it, but participation is answered
+# in advance so the installer never asks.
+popularity-contest popularity-contest/participate boolean false
+
+# No separate root password screen. Only the first user is
+# created, with sudo, exactly like a normal desktop install.
+d-i passwd/root-login boolean false
