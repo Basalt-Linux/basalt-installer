@@ -46,4 +46,37 @@ if command -v update-initramfs >/dev/null 2>&1; then
     update-initramfs -u || true
 fi
 
+# Firewall on, SSH allowed. The enabled flag is written directly
+# so it also applies when the firewall cannot start during install.
+if command -v ufw >/dev/null 2>&1; then
+    ufw allow ssh || true
+    ufw --force enable || true
+    if [ -f /etc/ufw/ufw.conf ]; then
+        sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf
+    fi
+fi
+
+# The first user can use Docker without sudo every time.
+FIRST_USER=$(getent passwd 1000 | cut -d: -f1)
+if [ -n "$FIRST_USER" ] && getent group docker >/dev/null 2>&1; then
+    usermod -aG docker "$FIRST_USER" || true
+fi
+
+# SSH hardening: no direct root login.
+mkdir -p /etc/ssh/sshd_config.d
+cat > /etc/ssh/sshd_config.d/10-basalt.conf <<'SSHD'
+PermitRootLogin no
+SSHD
+
+# Automatic security updates.
+cat > /etc/apt/apt.conf.d/20auto-upgrades <<'AUTO'
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+AUTO
+if command -v systemctl >/dev/null 2>&1; then
+    systemctl enable unattended-upgrades || true
+    systemctl enable fail2ban || true
+    systemctl enable chrony || true
+fi
+
 exit 0
