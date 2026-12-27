@@ -9,6 +9,18 @@ if [ -d "$disc/boot/grub" ]; then
     mkdir -p "$disc/boot/grub/themes/basalt"
     cp "$src/grub-theme.in" "$disc/boot/grub/themes/basalt/theme.txt"
     cp "$src"/theme/select_*.png "$disc/boot/grub/themes/basalt/"
+    # Activate the plain black theme. Entries stay as upstream
+    # ships them; only the design is ours.
+    if [ -f "$disc/boot/grub/grub.cfg" ]; then
+        sed -i '/^background_image /d' "$disc/boot/grub/grub.cfg"
+        if ! grep -q '^set theme=' "$disc/boot/grub/grub.cfg"; then
+            sed -i 's|^terminal_output gfxterm$|terminal_output gfxterm\nset theme=/boot/grub/themes/basalt/theme.txt|' \
+                "$disc/boot/grub/grub.cfg"
+            grep -q '^set theme=' "$disc/boot/grub/grub.cfg" || \
+                sed -i '1i set theme=/boot/grub/themes/basalt/theme.txt' \
+                    "$disc/boot/grub/grub.cfg"
+        fi
+    fi
 fi
 if [ -d "$disc/isolinux" ]; then
     cp "$src/splash.png" "$disc/isolinux/splash.png"
