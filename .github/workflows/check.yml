@@ -55,3 +55,25 @@ jobs:
           path: |
             basalt-installer/output/basalt-linux-1.0-server-amd64.iso
             basalt-installer/output/basalt-linux-1.0-server-amd64.iso.sha256
+
+  release:
+    if: github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: basalt-linux-1.0-server-amd64
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view v1.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create v1.0 --repo "$GITHUB_REPOSITORY" \
+              --title "Basalt Server 1.0" \
+              --notes "Basalt Server 1.0 installation image."
+          gh release upload v1.0 --repo "$GITHUB_REPOSITORY" --clobber \
+            basalt-linux-1.0-server-amd64.iso \
+            basalt-linux-1.0-server-amd64.iso.sha256
