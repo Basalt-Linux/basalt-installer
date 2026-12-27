@@ -1,1 +1,3 @@
-# Nothing is excluded from the pool.
+# Exclude console-setup-freebsd to prevent warnings about
+# uninstallable files.
+console-setup-freebsd
