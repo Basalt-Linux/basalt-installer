@@ -95,17 +95,25 @@ if os.path.exists(p):
     s = open(p, errors="ignore").read()
     s = s.replace("Debian GNU/Linux", "Basalt Server")
     # Plain black boot menu design, entries unchanged.
-    # Plain black menu: no background image line in any form,
-    # no theme dependency, explicit black colours.
+    # Remove the whole background-image if/elif/else block: its
+    # else branch sets menu_color_normal=cyan/blue, which is the
+    # blue menu. Deleting only the background_image lines left
+    # that branch in place and broke the if syntax.
+    s = re.sub(r"if background_image.*?\nfi\n", "", s, flags=re.S)
     s = re.sub(r"^.*background_image.*\n", "", s, flags=re.M)
     s = re.sub(r"^set theme=.*\n", "", s, flags=re.M)
+    s = re.sub(r"^set (menu_)?color_(normal|highlight)=.*\n", "", s, flags=re.M)
     s = re.sub(r"^set background_color=.*\n", "", s, flags=re.M)
     plain = ("set background_color=black\n"
              "set color_normal=white/black\n"
-             "set color_highlight=black/light-gray\n")
-    if "terminal_output gfxterm" in s:
-        s = s.replace("terminal_output gfxterm",
-                      "terminal_output gfxterm\n" + plain, 1)
+             "set color_highlight=black/light-gray\n"
+             "set menu_color_normal=white/black\n"
+             "set menu_color_highlight=black/light-gray\n")
+    # After every header block, before the first entry, so no
+    # later line can override the plain colours.
+    m = re.search(r"^(menuentry|submenu)\b", s, flags=re.M)
+    if m:
+        s = s[:m.start()] + plain + s[m.start():]
     else:
         s = plain + s
     entries = re.findall(r"menuentry\s+'([^']+)'", s)
@@ -137,6 +145,14 @@ replace_banner() {
     # Only the normal banner. The dark banner stays untouched.
     find work/initrd-tree \( -name 'logo_installer.png' -o -name 'logo_debian.png' \) \
         -exec cp "$BANNER" {} \;
+    # Our note/warning icons too, otherwise the finish and error
+    # screens keep the upstream icons.
+    for icon in note_icon.png warning_icon.png; do
+        src_icon=$(find work/rootskel -name "$icon" | head -n 1)
+        if [ -n "$src_icon" ]; then
+            find work/initrd-tree -name "$icon" -exec cp "$src_icon" {} \;
+        fi
+    done
     if find work/initrd-tree \( -name 'logo_installer.png' -o -name 'logo_debian.png' \) \
         | grep -q .; then
         found=1
