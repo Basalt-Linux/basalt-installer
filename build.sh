@@ -1,7 +1,8 @@
 #!/bin/sh
 # Build the Basalt Server 1.0 installation image.
 # Sibling checkouts required next to this repository:
-#   basalt-base-settings, basalt-plymouth-theme, basalt-rootskel-gtk
+#   basalt-base-settings, basalt-plymouth-theme,
+#   basalt-rootskel-gtk, basalt-grub-theme
 set -eu
 cd "$(dirname "$0")"
 export DEBIAN_FRONTEND=noninteractive
@@ -46,7 +47,7 @@ echo "Package list verified in trixie"
 
 # Build our own packages into the local package pool.
 mkdir -p simple-cdd/local_packages output
-for repo in basalt-base-settings basalt-plymouth-theme; do
+for repo in basalt-base-settings basalt-plymouth-theme basalt-grub-theme; do
     (cd "../$repo" && dpkg-buildpackage -us -uc -b)
     cp ../${repo}_*.deb simple-cdd/local_packages/
 done
@@ -182,15 +183,18 @@ replace_banner work/initrd.gz
 MAPS=""
 [ -f work/grub.cfg ] && MAPS="$MAPS -map work/grub.cfg /boot/grub/grub.cfg"
 # Our background picture over the coloured one in the boot menu.
-MAPS="$MAPS -map basalt-config/common/bootloaders/grub-pc/splash.png /boot/grub/splash.png"
 # The whole theme folder must be inside the ISO, or the boot
-# menu points at a theme file that is not there.
-THEME=basalt-config/common/bootloaders/grub-pc
-MAPS="$MAPS -map $THEME/grub-theme.in /boot/grub/themes/basalt/theme.txt"
-MAPS="$MAPS -map $THEME/splash.png /boot/grub/themes/basalt/splash.png"
-MAPS="$MAPS -map $THEME/theme/select_c.png /boot/grub/themes/basalt/select_c.png"
-MAPS="$MAPS -map $THEME/theme/select_e.png /boot/grub/themes/basalt/select_e.png"
-MAPS="$MAPS -map $THEME/theme/select_w.png /boot/grub/themes/basalt/select_w.png"
+# menu points at a theme file that is not there. The theme
+# lives in its own repository, shared with the installed
+# system package.
+THEME=../basalt-grub-theme/usr/share/grub/themes/basalt
+MAPS="$MAPS -map $THEME/grub-4x3.png /boot/grub/splash.png"
+MAPS="$MAPS -map $THEME/theme.txt /boot/grub/themes/basalt/theme.txt"
+MAPS="$MAPS -map $THEME/grub-16x9.png /boot/grub/themes/basalt/grub-16x9.png"
+MAPS="$MAPS -map $THEME/grub-4x3.png /boot/grub/themes/basalt/grub-4x3.png"
+MAPS="$MAPS -map $THEME/select_c.png /boot/grub/themes/basalt/select_c.png"
+MAPS="$MAPS -map $THEME/select_e.png /boot/grub/themes/basalt/select_e.png"
+MAPS="$MAPS -map $THEME/select_w.png /boot/grub/themes/basalt/select_w.png"
 [ -f work/txt.cfg ] && MAPS="$MAPS -map work/txt.cfg /isolinux/txt.cfg"
 [ -f work/menu.cfg ] && MAPS="$MAPS -map work/menu.cfg /isolinux/menu.cfg"
 [ -f work/gtk-initrd.gz ] && MAPS="$MAPS -map work/gtk-initrd.gz /install.amd/gtk/initrd.gz"
