@@ -24,7 +24,7 @@ jobs:
         run: |
           count=$(find . -type f -not -path './.git/*' | wc -l)
           echo "files: $count"
-          test "$count" -eq 26
+          test "$count" -eq 27
 
   build:
     if: github.event_name == 'workflow_dispatch'

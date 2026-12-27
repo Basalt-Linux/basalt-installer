@@ -94,23 +94,22 @@ p = "work/grub.cfg"
 if os.path.exists(p):
     s = open(p, errors="ignore").read()
     s = s.replace("Debian GNU/Linux", "Basalt Server")
-    # Plain black boot menu design, entries unchanged.
-    # Remove the whole background-image if/elif/else block: its
-    # else branch sets menu_color_normal=cyan/blue, which is the
-    # blue menu. Deleting only the background_image lines left
-    # that branch in place and broke the if syntax.
+    # Our background picture in the boot menu, entries unchanged.
+    # Remove the whole upstream background-image if/elif/else
+    # block: its else branch sets menu_color_normal=cyan/blue,
+    # which is the blue menu. Deleting only the background_image
+    # lines left that branch in place and broke the if syntax.
     s = re.sub(r"if background_image.*?\nfi\n", "", s, flags=re.S)
     s = re.sub(r"^.*background_image.*\n", "", s, flags=re.M)
     s = re.sub(r"^set theme=.*\n", "", s, flags=re.M)
     s = re.sub(r"^set (menu_)?color_(normal|highlight)=.*\n", "", s, flags=re.M)
     s = re.sub(r"^set background_color=.*\n", "", s, flags=re.M)
-    plain = ("set background_color=black\n"
-             "set color_normal=white/black\n"
-             "set color_highlight=black/light-gray\n"
-             "set menu_color_normal=white/black\n"
-             "set menu_color_highlight=black/light-gray\n")
-    # After every header block, before the first entry, so no
-    # later line can override the plain colours.
+    # Load our theme, which only sets the background picture and
+    # puts the default menu inside its transparent box. Placed
+    # after every header block, before the first entry.
+    plain = ("insmod png\n"
+             "set theme=$prefix/themes/basalt/theme.txt\n"
+             "export theme\n")
     m = re.search(r"^(menuentry|submenu)\b", s, flags=re.M)
     if m:
         s = s[:m.start()] + plain + s[m.start():]
@@ -182,7 +181,7 @@ replace_banner work/initrd.gz
 
 MAPS=""
 [ -f work/grub.cfg ] && MAPS="$MAPS -map work/grub.cfg /boot/grub/grub.cfg"
-# Black splash over the coloured one in the boot menu.
+# Our background picture over the coloured one in the boot menu.
 MAPS="$MAPS -map basalt-config/common/bootloaders/grub-pc/splash.png /boot/grub/splash.png"
 [ -f work/txt.cfg ] && MAPS="$MAPS -map work/txt.cfg /isolinux/txt.cfg"
 [ -f work/menu.cfg ] && MAPS="$MAPS -map work/menu.cfg /isolinux/menu.cfg"

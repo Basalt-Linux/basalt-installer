@@ -1,5 +1,7 @@
-# Plain black boot menu theme.
+# Boot menu background picture. Menu entries stay default;
+# the menu sits inside the transparent box in the picture.
 title-text: ""
+desktop-image: "splash.png"
 desktop-color: "#000000"
 terminal-font: "Unifont Regular 16"
 terminal-left: "0"
@@ -9,10 +11,10 @@ terminal-height: "100%"
 terminal-border: "0"
 
 + boot_menu {
-  left = 15%
-  width = 70%
-  top = 20%
-  height = 60%
+  left = 25%
+  width = 50%
+  top = 27%
+  height = 46%
   item_font = "Unifont Regular 16"
   item_color = "#ffffff"
   selected_item_color = "#ffffff"

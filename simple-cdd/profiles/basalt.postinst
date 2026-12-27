@@ -21,7 +21,7 @@ Components: main contrib non-free non-free-firmware
 Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
 SOURCES
 
-# Boot splash and plain black boot menu. This runs after the boot
+# Boot splash and boot menu background picture. This runs after the boot
 # loader is installed, so the settings below really land in the
 # generated boot menu. Without "splash" the boot splash never shows.
 if command -v plymouth-set-default-theme >/dev/null 2>&1; then
@@ -34,26 +34,14 @@ if [ -f /etc/default/grub ]; then
     sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="quiet splash"/' /etc/default/grub
     grep -q '^GRUB_CMDLINE_LINUX_DEFAULT=' /etc/default/grub || \
         echo 'GRUB_CMDLINE_LINUX_DEFAULT="quiet splash"' >> /etc/default/grub
-    sed -i 's/^GRUB_TERMINAL_OUTPUT=.*/GRUB_TERMINAL_OUTPUT="console"/' /etc/default/grub
-    grep -q '^GRUB_TERMINAL_OUTPUT=' /etc/default/grub || \
-        echo 'GRUB_TERMINAL_OUTPUT="console"' >> /etc/default/grub
-    # No coloured background image or theme in the boot menu.
-    sed -i '/^GRUB_BACKGROUND=/d; /^GRUB_THEME=/d' /etc/default/grub
-    echo 'GRUB_BACKGROUND=""' >> /etc/default/grub
-    echo 'GRUB_THEME=""' >> /etc/default/grub
-    # Plain black menu colours, written after the default
-    # theme script so nothing blue can come back.
-    cat > /etc/grub.d/06_basalt_plain <<'GRUBPLAIN'
-#!/bin/sh
-cat <<'EOF'
-set background_color=black
-set color_normal=white/black
-set color_highlight=black/light-gray
-set menu_color_normal=white/black
-set menu_color_highlight=black/light-gray
-EOF
-GRUBPLAIN
-    chmod +x /etc/grub.d/06_basalt_plain
+    # Graphical boot menu with our background picture. The theme
+    # only sets the picture and menu position; entries stay default.
+    sed -i '/^GRUB_TERMINAL_OUTPUT=/d' /etc/default/grub
+    sed -i '/^GRUB_BACKGROUND=/d; /^GRUB_THEME=/d; /^GRUB_GFXMODE=/d' /etc/default/grub
+    echo 'GRUB_BACKGROUND="/usr/share/grub/themes/basalt/grub-background.png"' >> /etc/default/grub
+    echo 'GRUB_THEME="/usr/share/grub/themes/basalt/theme.txt"' >> /etc/default/grub
+    echo 'GRUB_GFXMODE="auto"' >> /etc/default/grub
+    rm -f /etc/grub.d/06_basalt_plain
     if command -v update-grub >/dev/null 2>&1; then
         update-grub || true
     fi
