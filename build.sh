@@ -107,7 +107,7 @@ if os.path.exists(p):
     # Load our theme, which only sets the background picture and
     # puts the default menu inside its transparent box. Placed
     # after every header block, before the first entry.
-    plain = ("insmod png\n"
+    plain = ("insmod png\ninsmod gfxmenu\n"
              "set theme=$prefix/themes/basalt/theme.txt\n"
              "export theme\n")
     m = re.search(r"^(menuentry|submenu)\b", s, flags=re.M)
@@ -183,6 +183,14 @@ MAPS=""
 [ -f work/grub.cfg ] && MAPS="$MAPS -map work/grub.cfg /boot/grub/grub.cfg"
 # Our background picture over the coloured one in the boot menu.
 MAPS="$MAPS -map basalt-config/common/bootloaders/grub-pc/splash.png /boot/grub/splash.png"
+# The whole theme folder must be inside the ISO, or the boot
+# menu points at a theme file that is not there.
+THEME=basalt-config/common/bootloaders/grub-pc
+MAPS="$MAPS -map $THEME/grub-theme.in /boot/grub/themes/basalt/theme.txt"
+MAPS="$MAPS -map $THEME/splash.png /boot/grub/themes/basalt/splash.png"
+MAPS="$MAPS -map $THEME/theme/select_c.png /boot/grub/themes/basalt/select_c.png"
+MAPS="$MAPS -map $THEME/theme/select_e.png /boot/grub/themes/basalt/select_e.png"
+MAPS="$MAPS -map $THEME/theme/select_w.png /boot/grub/themes/basalt/select_w.png"
 [ -f work/txt.cfg ] && MAPS="$MAPS -map work/txt.cfg /isolinux/txt.cfg"
 [ -f work/menu.cfg ] && MAPS="$MAPS -map work/menu.cfg /isolinux/menu.cfg"
 [ -f work/gtk-initrd.gz ] && MAPS="$MAPS -map work/gtk-initrd.gz /install.amd/gtk/initrd.gz"
