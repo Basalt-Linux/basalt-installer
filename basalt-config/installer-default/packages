@@ -62,3 +62,6 @@ file
 zip
 xz-utils
 smartmontools
+python3
+dmidecode
+lsb-release
