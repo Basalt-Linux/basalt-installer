@@ -5,3 +5,7 @@
 
 # Do not purge Docker data if the package is reconfigured.
 docker.io docker.io/purge-data boolean false
+
+# No software selection screen: the server package list above is
+# the whole selection, so tasksel is preseeded empty.
+tasksel tasksel/first multiselect
