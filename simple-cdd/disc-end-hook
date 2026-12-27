@@ -4,18 +4,20 @@
 # picture and theme into place and refreshes the checksum file.
 set -eu
 disc="$1"
-src="$(dirname "$0")/../basalt-config/common/bootloaders/grub-pc"
+src="$(dirname "$0")/../../basalt-grub-theme/usr/share/grub/themes/basalt"
+iso_src="$(dirname "$0")/../basalt-config/common/bootloaders/grub-pc"
 if [ -d "$disc/boot/grub" ]; then
     mkdir -p "$disc/boot/grub/themes/basalt"
-    cp "$src/grub-theme.in" "$disc/boot/grub/themes/basalt/theme.txt"
-    cp "$src"/theme/select_*.png "$disc/boot/grub/themes/basalt/"
+    cp "$src/theme.txt" "$disc/boot/grub/themes/basalt/theme.txt"
+    cp "$src"/select_*.png "$disc/boot/grub/themes/basalt/"
     # Background picture next to the theme that loads it, and in
     # place of the coloured splash at the usual location.
-    cp "$src/splash.png" "$disc/boot/grub/themes/basalt/splash.png"
-    cp "$src/splash.png" "$disc/boot/grub/splash.png"
+    cp "$src/grub-16x9.png" "$disc/boot/grub/themes/basalt/grub-16x9.png"
+    cp "$src/grub-4x3.png" "$disc/boot/grub/themes/basalt/grub-4x3.png"
+    cp "$src/grub-4x3.png" "$disc/boot/grub/splash.png"
 fi
 if [ -d "$disc/isolinux" ]; then
-    cp "$src/splash-isolinux.png" "$disc/isolinux/splash.png"
+    cp "$iso_src/splash-isolinux.png" "$disc/isolinux/splash.png"
 fi
 if [ -f "$disc/md5sum.txt" ]; then
     (cd "$disc" && find . -type f ! -name md5sum.txt -print0 \
