@@ -1,28 +1,47 @@
 # Packages that must be in the image pool for the installer,
 # even though no profile installs them directly.
-# Keep grub-pc and grub-efi or debian-installer may not work
-# properly on amd64.
-grub-pc, grub-efi, popularity-contest, console-setup, usbutils, acpi, acpid, eject
-# Needed for LVM, software RAID or encrypted disks:
+# One package per line: the list reader takes each whole line
+# as one package name.
+# keep grub-pc and grub-efi or debian-installer may not work properly on
+# i386/amd64.
+grub-pc
+grub-efi
+
+popularity-contest
+console-setup
+
+usbutils
+acpi
+acpid
+eject
+
+# needed for debian-installer's LVM, software RAID or encrypted disks:
 lvm2
 mdadm
 cryptsetup
 cryptsetup-initramfs
-# To support reiserfs, JFS and XFS filesystems:
+
+# to support reiserfs, JFS and XFS filesystems
 reiserfsprogs
 jfsutils
 xfsprogs
-# debian-cd uses debootstrap from the mirror:
+
+# debian-cd uses debootstrap from the mirror
 debootstrap
-# debootstrap requires usr-is-merged for current suites:
+# debootstrap >= 1.0.127 requires usr-is-merged for suites >= bookworm
 usr-is-merged
-# initramfs-tools recommends busybox:
+
+# initramfs-tools recommends busybox, and we don't yet support recommends
 busybox
-# debian-cd requires syslinux and isolinux in the mirror:
+
+# newer debian-cd (0.3.5+) requires syslinux-common or syslinux in the mirror
 syslinux-common
 syslinux
+# newer debian-cd (3.1.5+) requires isolinux
 isolinux
-# Necessary if the user chooses not to set a root password:
+
+# necessary if user chooses to not set a root password.
 sudo
-# The base system install unpacks packages with zstd:
+
+# The base system install unpacks packages with zstd.
 zstd
