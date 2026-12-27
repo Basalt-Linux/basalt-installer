@@ -38,9 +38,11 @@ if [ -f /etc/default/grub ]; then
     # only sets the picture and menu position; entries stay default.
     sed -i '/^GRUB_TERMINAL_OUTPUT=/d' /etc/default/grub
     sed -i '/^GRUB_BACKGROUND=/d; /^GRUB_THEME=/d; /^GRUB_GFXMODE=/d' /etc/default/grub
-    echo 'GRUB_BACKGROUND="/usr/share/grub/themes/basalt/grub-background.png"' >> /etc/default/grub
-    echo 'GRUB_THEME="/usr/share/grub/themes/basalt/theme.txt"' >> /etc/default/grub
-    echo 'GRUB_GFXMODE="auto"' >> /etc/default/grub
+    {
+        echo 'GRUB_BACKGROUND="/usr/share/grub/themes/basalt/grub-background.png"'
+        echo 'GRUB_THEME="/usr/share/grub/themes/basalt/theme.txt"'
+        echo 'GRUB_GFXMODE="auto"'
+    } >> /etc/default/grub
     rm -f /etc/grub.d/06_basalt_plain
     if command -v update-grub >/dev/null 2>&1; then
         update-grub || true
