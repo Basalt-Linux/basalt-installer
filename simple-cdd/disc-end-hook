@@ -12,19 +12,6 @@ if [ -d "$disc/boot/grub" ]; then
     # Plain black splash in place of the coloured one, so the
     # boot menu is black even if the theme does not load.
     cp "$src/splash.png" "$disc/boot/grub/splash.png"
-    # Activate the plain black theme. Entries stay as upstream
-    # ships them; only the design is ours.
-    if [ -f "$disc/boot/grub/grub.cfg" ]; then
-        sed -i '/background_image/d' "$disc/boot/grub/grub.cfg"
-        sed -i 's/^set background_color=.*/set background_color=black/' "$disc/boot/grub/grub.cfg"
-        if ! grep -q '^set theme=' "$disc/boot/grub/grub.cfg"; then
-            sed -i 's|^terminal_output gfxterm$|terminal_output gfxterm\nset theme=/boot/grub/themes/basalt/theme.txt|' \
-                "$disc/boot/grub/grub.cfg"
-            grep -q '^set theme=' "$disc/boot/grub/grub.cfg" || \
-                sed -i '1i set theme=/boot/grub/themes/basalt/theme.txt' \
-                    "$disc/boot/grub/grub.cfg"
-        fi
-    fi
 fi
 if [ -d "$disc/isolinux" ]; then
     cp "$src/splash.png" "$disc/isolinux/splash.png"
