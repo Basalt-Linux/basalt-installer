@@ -24,7 +24,7 @@ jobs:
         run: |
           count=$(find . -type f -not -path './.git/*' | wc -l)
           echo "files: $count"
-          test "$count" -eq 27
+          test "$count" -eq 22
 
   build:
     if: github.event_name == 'workflow_dispatch'
@@ -46,6 +46,10 @@ jobs:
         with:
           repository: Basalt-Linux/basalt-rootskel-gtk
           path: basalt-rootskel-gtk
+      - uses: actions/checkout@v4
+        with:
+          repository: Basalt-Linux/basalt-grub-theme
+          path: basalt-grub-theme
       - name: Build ISO
         working-directory: basalt-installer
         run: sh build.sh
