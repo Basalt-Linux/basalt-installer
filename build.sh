@@ -95,13 +95,19 @@ if os.path.exists(p):
     s = open(p, errors="ignore").read()
     s = s.replace("Debian GNU/Linux", "Basalt Server")
     # Plain black boot menu design, entries unchanged.
-    s = re.sub(r"^background_image .*\n", "", s, flags=re.M)
-    if "set theme=" not in s:
-        if "terminal_output gfxterm" in s:
-            s = s.replace("terminal_output gfxterm",
-                          "terminal_output gfxterm\nset theme=/boot/grub/themes/basalt/theme.txt", 1)
-        else:
-            s = "set theme=/boot/grub/themes/basalt/theme.txt\n" + s
+    # Plain black menu: no background image line in any form,
+    # no theme dependency, explicit black colours.
+    s = re.sub(r"^.*background_image.*\n", "", s, flags=re.M)
+    s = re.sub(r"^set theme=.*\n", "", s, flags=re.M)
+    s = re.sub(r"^set background_color=.*\n", "", s, flags=re.M)
+    plain = ("set background_color=black\n"
+             "set color_normal=white/black\n"
+             "set color_highlight=black/light-gray\n")
+    if "terminal_output gfxterm" in s:
+        s = s.replace("terminal_output gfxterm",
+                      "terminal_output gfxterm\n" + plain, 1)
+    else:
+        s = plain + s
     entries = re.findall(r"menuentry\s+'([^']+)'", s)
     for i, name in enumerate(entries):
         if "graphical" in name.lower():
@@ -160,6 +166,8 @@ replace_banner work/initrd.gz
 
 MAPS=""
 [ -f work/grub.cfg ] && MAPS="$MAPS -map work/grub.cfg /boot/grub/grub.cfg"
+# Black splash over the coloured one in the boot menu.
+MAPS="$MAPS -map basalt-config/common/bootloaders/grub-pc/splash.png /boot/grub/splash.png"
 [ -f work/txt.cfg ] && MAPS="$MAPS -map work/txt.cfg /isolinux/txt.cfg"
 [ -f work/menu.cfg ] && MAPS="$MAPS -map work/menu.cfg /isolinux/menu.cfg"
 [ -f work/gtk-initrd.gz ] && MAPS="$MAPS -map work/gtk-initrd.gz /install.amd/gtk/initrd.gz"
