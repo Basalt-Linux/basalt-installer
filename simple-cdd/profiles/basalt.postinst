@@ -21,4 +21,29 @@ Components: main contrib non-free non-free-firmware
 Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
 SOURCES
 
+# Boot splash and plain black boot menu. This runs after the boot
+# loader is installed, so the settings below really land in the
+# generated boot menu. Without "splash" the boot splash never shows.
+if command -v plymouth-set-default-theme >/dev/null 2>&1; then
+    plymouth-set-default-theme basalt || true
+fi
+if [ -f /etc/default/grub ]; then
+    sed -i 's/^GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="Basalt Server"/' /etc/default/grub
+    grep -q '^GRUB_DISTRIBUTOR=' /etc/default/grub || \
+        echo 'GRUB_DISTRIBUTOR="Basalt Server"' >> /etc/default/grub
+    sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="quiet splash"/' /etc/default/grub
+    grep -q '^GRUB_CMDLINE_LINUX_DEFAULT=' /etc/default/grub || \
+        echo 'GRUB_CMDLINE_LINUX_DEFAULT="quiet splash"' >> /etc/default/grub
+    sed -i 's/^GRUB_TERMINAL_OUTPUT=.*/GRUB_TERMINAL_OUTPUT="console"/' /etc/default/grub
+    grep -q '^GRUB_TERMINAL_OUTPUT=' /etc/default/grub || \
+        echo 'GRUB_TERMINAL_OUTPUT="console"' >> /etc/default/grub
+    if command -v update-grub >/dev/null 2>&1; then
+        update-grub || true
+    fi
+fi
+# Rebuild the initramfs so the boot splash theme is inside it.
+if command -v update-initramfs >/dev/null 2>&1; then
+    update-initramfs -u || true
+fi
+
 exit 0
