@@ -31,6 +31,13 @@ chmod +x simple-cdd/profiles/basalt.postinst simple-cdd/disc-end-hook
 # Verify every package name exists in trixie before the long build.
 # Our own packages are built locally below.
 grep -v '^basalt-' simple-cdd/profiles/basalt.packages > /tmp/pkg-check.txt
+# The build container only enables main by default. Firmware
+# packages live in non-free-firmware, so enable every component
+# the image uses before verifying the package list.
+sed -i 's/^Components:.*/Components: main contrib non-free non-free-firmware/' \
+    /etc/apt/sources.list.d/debian.sources 2>/dev/null || true
+sed -i 's/ main$/ main contrib non-free non-free-firmware/' \
+    /etc/apt/sources.list 2>/dev/null || true
 apt-get update
 # shellcheck disable=SC2046
 apt-get install --simulate -y $(cat /tmp/pkg-check.txt) > /tmp/pkg-simulate.log 2>&1 \
