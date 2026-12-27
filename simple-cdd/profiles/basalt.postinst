@@ -74,6 +74,7 @@ APT::Periodic::Update-Package-Lists "1";
 APT::Periodic::Unattended-Upgrade "1";
 AUTO
 if command -v systemctl >/dev/null 2>&1; then
+    systemctl enable NetworkManager || true
     systemctl enable unattended-upgrades || true
     systemctl enable fail2ban || true
     systemctl enable chrony || true
