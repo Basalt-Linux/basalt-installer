@@ -76,9 +76,13 @@ ISO=output/basalt-linux-1.0-server-amd64.iso
 mkdir -p work/rootskel
 dpkg-deb -x simple-cdd/local_packages/rootskel-gtk_*.udeb work/rootskel
 BANNER=$(find work/rootskel -name 'logo_installer.png' | head -n 1)
+DARK_BANNER=$(find work/rootskel -name 'logo_debian_dark.png' | head -n 1)
 GTKRC=$(find work/rootskel -path '*themes/Clearlooks/gtk-2.0/gtkrc' | head -n 1)
+DARK_GTKRC=$(find work/rootskel -path '*themes/dark/gtk-2.0/gtkrc' | head -n 1)
 echo "Banner: $BANNER"
+echo "Dark banner: $DARK_BANNER"
 echo "Theme: $GTKRC"
+echo "Dark theme: $DARK_GTKRC"
 
 extract() {
     xorriso -osirrox on -indev "$ISO" -extract "$1" "$2" 2>/dev/null || true
@@ -142,9 +146,15 @@ replace_banner() {
     mkdir -p work/initrd-tree
     (cd work/initrd-tree && gzip -dc "../../$initrd" | cpio -idm --quiet 2>/dev/null) || return 0
     found=0
-    # Only the normal banner. The dark banner stays untouched.
+    # Normal banner, and the dark banner for the accessible
+    # dark contrast entry, customised the same way.
     find work/initrd-tree \( -name 'logo_installer.png' -o -name 'logo_debian.png' \) \
         -exec cp "$BANNER" {} \;
+    if [ -n "$DARK_BANNER" ]; then
+        find work/initrd-tree \
+            \( -name 'logo_installer_dark.png' -o -name 'logo_debian_dark.png' \) \
+            -exec cp "$DARK_BANNER" {} \;
+    fi
     # Our note/warning icons too, otherwise the finish and error
     # screens keep the upstream icons.
     for icon in note_icon.png warning_icon.png; do
@@ -158,12 +168,24 @@ replace_banner() {
         found=1
     fi
     patched=0
-    # Only the normal theme. The dark theme stays untouched.
+    # Normal theme, and the dark theme for the accessible
+    # dark contrast entry, customised the same way. The
+    # text installer stays exactly as upstream ships it.
     find work/initrd-tree -path '*themes/Clearlooks/gtk-2.0/gtkrc' \
         -exec cp "$GTKRC" {} \;
+    if [ -n "$DARK_GTKRC" ]; then
+        find work/initrd-tree -path '*themes/dark/gtk-2.0/gtkrc' \
+            -exec cp "$DARK_GTKRC" {} \;
+    fi
     if find work/initrd-tree -path '*themes/Clearlooks/gtk-2.0/gtkrc' | grep -q .; then
         patched=1
         echo "Installer theme applied"
+    fi
+    if find work/initrd-tree -path '*themes/dark/gtk-2.0/gtkrc' | grep -q .; then
+        echo "Dark installer theme applied"
+    elif [ "$require_theme" = "1" ]; then
+        echo "ERROR: no dark installer gtkrc theme found"
+        exit 1
     fi
     if [ "$patched" = "0" ] && [ "$require_theme" = "1" ]; then
         echo "ERROR: no installer gtkrc theme found"
