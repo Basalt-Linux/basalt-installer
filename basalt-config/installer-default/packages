@@ -1,5 +1,6 @@
 basalt-base-settings
 basalt-plymouth-theme
+basalt-grub-theme
 plymouth
 openssh-server
 docker.io
