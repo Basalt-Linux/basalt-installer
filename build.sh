@@ -46,11 +46,11 @@ done
 (cd ../basalt-rootskel-gtk && dpkg-buildpackage -us -uc -b)
 cp ../rootskel-gtk_*.udeb simple-cdd/local_packages/
 
+# Profiles come from simple-cdd.conf (default, basalt, offline).
+# Do not override them here, or the offline profile never applies.
 build-simple-cdd --force-root --verbose --debug \
     --conf simple-cdd/simple-cdd.conf \
-    --dist trixie \
-    --profiles basalt \
-    --auto-profiles basalt
+    --dist trixie
 
 ISO=$(find images -maxdepth 1 -name "*.iso" | head -n 1)
 echo "Built: $ISO"
