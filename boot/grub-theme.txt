@@ -1,6 +1,0 @@
-Basalt Server boot menu
-Background: plain black, no artwork, white menu text
-Entries: Graphical install, Install, Advanced options,
-Accessible dark contrast installer menu, Install with speech synthesis
-Default entry: Graphical install
-Installer banner and theme colours live in basalt-rootskel-gtk

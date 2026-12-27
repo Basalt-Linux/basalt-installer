@@ -1,0 +1,3 @@
+# Load the profile selection module. Nothing else is preseeded
+# here, so no installer question is answered in advance.
+d-i preseed/early_command string anna-install simple-cdd-profiles

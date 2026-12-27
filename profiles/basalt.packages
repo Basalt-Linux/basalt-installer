@@ -1,6 +1,9 @@
 basalt-base-settings
+basalt-plymouth-theme
+plymouth
 openssh-server
 docker.io
+docker-cli
 git
 curl
 vim
