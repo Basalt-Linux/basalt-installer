@@ -1,3 +1,5 @@
 # Extra packages kept in the image pool for offline use.
-# The server packages themselves are in the package pool list
+# The server packages themselves are in the package list
 # under basalt-config/installer-default/packages.
+# Speeds up the base system install when present:
+eatmydata
