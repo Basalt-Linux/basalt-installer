@@ -38,14 +38,21 @@ if [ -f /etc/default/grub ]; then
     # only sets the picture and menu position; entries stay default.
     sed -i '/^GRUB_TERMINAL_OUTPUT=/d' /etc/default/grub
     sed -i '/^GRUB_BACKGROUND=/d; /^GRUB_THEME=/d; /^GRUB_GFXMODE=/d' /etc/default/grub
+    # Theme files come from the theme package, which copies
+    # them into /boot itself. Copy again here with the real
+    # file names so the menu is complete even if the package
+    # was installed before /boot was ready. A missing file
+    # must never stop this script: with set -e that once
+    # killed the update-grub and initramfs steps below, and
+    # the boot splash silently never showed.
     mkdir -p /boot/grub/themes/basalt
-    cp /usr/share/grub/themes/basalt/grub-background.png \
+    cp /usr/share/grub/themes/basalt/theme.txt \
+        /usr/share/grub/themes/basalt/grub-16x9.png \
+        /usr/share/grub/themes/basalt/grub-4x3.png \
         /usr/share/grub/themes/basalt/select_c.png \
         /usr/share/grub/themes/basalt/select_e.png \
         /usr/share/grub/themes/basalt/select_w.png \
-        /boot/grub/themes/basalt/
-    cp /usr/share/grub/themes/basalt/grub-theme.txt \
-        /boot/grub/themes/basalt/theme.txt
+        /boot/grub/themes/basalt/ || true
     {
         echo 'GRUB_THEME="/boot/grub/themes/basalt/theme.txt"'
         echo 'GRUB_GFXMODE="auto"'
