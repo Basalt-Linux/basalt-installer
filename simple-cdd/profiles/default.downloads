@@ -1,3 +1,28 @@
-# Packages that must be in the image pool for the base system
-# install, even though no profile installs them directly.
+# Packages that must be in the image pool for the installer,
+# even though no profile installs them directly.
+# Keep grub-pc and grub-efi or debian-installer may not work
+# properly on amd64.
+grub-pc, grub-efi, popularity-contest, console-setup, usbutils, acpi, acpid, eject
+# Needed for LVM, software RAID or encrypted disks:
+lvm2
+mdadm
+cryptsetup
+cryptsetup-initramfs
+# To support reiserfs, JFS and XFS filesystems:
+reiserfsprogs
+jfsutils
+xfsprogs
+# debian-cd uses debootstrap from the mirror:
+debootstrap
+# debootstrap requires usr-is-merged for current suites:
+usr-is-merged
+# initramfs-tools recommends busybox:
+busybox
+# debian-cd requires syslinux and isolinux in the mirror:
+syslinux-common
+syslinux
+isolinux
+# Necessary if the user chooses not to set a root password:
+sudo
+# The base system install unpacks packages with zstd:
 zstd
